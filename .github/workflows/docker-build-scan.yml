@@ -37,10 +37,6 @@ jobs:
   docker-build-and-scan:
     name: Docker Build & Trivy Image Scan
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-      security-events: write
 
     steps:
       - name: Checkout repository
