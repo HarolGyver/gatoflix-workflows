@@ -76,7 +76,7 @@ jobs:
 
       - name: Build Docker image (local load for scan)
         if: ${{ !inputs.push }}
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ inputs.context }}
           file: ${{ inputs.dockerfile }}
@@ -87,7 +87,7 @@ jobs:
 
       - name: Build and push Docker image
         if: ${{ inputs.push }}
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ inputs.context }}
           file: ${{ inputs.dockerfile }}
