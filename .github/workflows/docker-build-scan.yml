@@ -98,7 +98,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Run Trivy container image scan
-        uses: aquasecurity/trivy-action@0.30.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ inputs.push && format('{0}/{1}:sha-{2}', inputs.registry, steps.image.outputs.name, github.sha) || format('{0}:ci-scan', steps.image.outputs.name) }}
           format: sarif
