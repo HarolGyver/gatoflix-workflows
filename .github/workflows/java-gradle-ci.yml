@@ -1,0 +1,84 @@
+name: Java Gradle CI
+
+on:
+  workflow_call:
+    inputs:
+      java-version:
+        description: 'Java version to set up'
+        required: false
+        type: string
+        default: '27'
+      run-e2e:
+        description: 'Whether to execute E2E tests (Testcontainers)'
+        required: false
+        type: boolean
+        default: true
+      bootjar-task:
+        description: 'Gradle task that builds the executable JAR'
+        required: false
+        type: string
+        default: ':infrastructure:bootJar'
+      upload-coverage:
+        description: 'Whether to upload the aggregated JaCoCo coverage report'
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  build-and-test:
+    name: Build, Test & Security Scan (Java ${{ inputs.java-version }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ inputs.java-version }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java-version }}
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          dependency-graph: generate-and-submit
+
+      - name: Run unit and integration tests
+        run: ./gradlew unitTests integrationTests --no-daemon
+
+      - name: Run E2E tests
+        if: ${{ inputs.run-e2e }}
+        run: ./gradlew e2eTests --no-daemon
+
+      - name: Generate aggregated JaCoCo report and build bootJar
+        run: ./gradlew testCodeCoverageReport ${{ inputs.bootjar-task }} --no-daemon
+
+      - name: Upload JaCoCo coverage report
+        if: ${{ inputs.upload-coverage && always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-coverage-report
+          path: build/reports/jacoco/testCodeCoverageReport/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Run Trivy filesystem vulnerability scan
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: sarif
+          output: trivy-fs-results.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+
+      - name: Upload Trivy filesystem scan results to GitHub Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-fs-results.sarif
+          category: trivy-fs
