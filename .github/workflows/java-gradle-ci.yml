@@ -23,14 +23,16 @@ on:
         required: false
         type: boolean
         default: true
+      submit-dependency-graph:
+        description: 'Submit Gradle dependency graph to GitHub (requires contents: write on caller)'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   build-and-test:
     name: Build, Test & Security Scan (Java ${{ inputs.java-version }})
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      security-events: write
 
     steps:
       - name: Checkout repository
@@ -45,7 +47,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          dependency-graph: generate-and-submit
+          dependency-graph: ${{ inputs.submit-dependency-graph && 'generate-and-submit' || 'disabled' }}
 
       - name: Run unit and integration tests
         run: ./gradlew unitTests integrationTests --no-daemon
